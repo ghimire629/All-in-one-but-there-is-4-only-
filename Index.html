@@ -1,0 +1,174 @@
+# All-in-one-but-there-is-4-only-
+GGk baba 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yudan Game Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101526;color:white;font-family:Arial;text-align:center;padding:20px}
+h1{color:#65e6ff}
+button,select{padding:12px;margin:6px;border:0;border-radius:10px;font-size:16px;cursor:pointer}
+button{background:#253653;color:white}
+button:hover{background:#087fa5}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(90vw,330px);margin:20px auto}
+.cell{aspect-ratio:1;background:#202e49;border-radius:12px;font-size:55px;color:#65e6ff}
+.cell.win{background:#087f66}
+#status{font-size:20px;margin:15px}
+section{max-width:500px;margin:20px auto;padding:15px;background:#18223a;border-radius:16px}
+</style>
+</head>
+<body>
+<h1>🎮 YUDAN GAME STUDIO</h1>
+<p>Play. Challenge. Win.</p>
+
+<section>
+<h2>⭕ Tic-Tac-Toe ❌</h2>
+<select id="mode">
+<option value="bot">Play with Bot</option>
+<option value="friend">2 Players</option>
+</select>
+<select id="difficulty">
+<option value="easy">Easy Bot</option>
+<option value="medium">Medium Bot</option>
+<option value="hard">Hard Bot</option>
+</select>
+<div id="status">Your turn: X</div>
+<div class="board" id="board"></div>
+<button onclick="reset()">🔄 Restart</button>
+</section>
+
+<section>
+<h2>♟️ Chess</h2>
+<p>Chess game coming in the next complete version.</p>
+</section>
+
+<script>
+const board=document.getElementById("board");
+const status=document.getElementById("status");
+const mode=document.getElementById("mode");
+const difficulty=document.getElementById("difficulty");
+let cells=Array(9).fill("");
+let turn="X",over=false;
+const wins=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+];
+
+function render(){
+board.innerHTML="";
+cells.forEach((v,i)=>{
+let b=document.createElement("button");
+b.className="cell";
+b.textContent=v;
+b.onclick=()=>move(i);
+board.appendChild(b);
+});
+}
+
+function result(){
+for(const line of wins){
+if(cells[line[0]]&&
+cells[line[0]]===cells[line[1]]&&
+cells[line[1]]===cells[line[2]]){
+line.forEach(i=>board.children[i].classList.add("win"));
+over=true;
+status.textContent=cells[line[0]]+" wins! 🎉";
+return true;
+}}
+if(!cells.includes("")){
+over=true;status.textContent="It's a draw!";
+return true;
+}
+return false;
+}
+
+function move(i){
+if(over||cells[i])return;
+cells[i]=turn;
+render();
+if(result())return;
+turn=turn==="X"?"O":"X";
+status.textContent="Turn: "+turn;
+if(mode.value==="bot"&&turn==="O"){
+setTimeout(botMove,350);
+}
+}
+
+function scoreMove(){
+let empty=cells.map((v,i)=>v===""?i:-1).filter(i=>i>=0);
+for(let p of ["O","X"]){
+for(let i of empty){
+cells[i]=p;
+let won=wins.some(l=>l.every(j=>cells[j]===p));
+cells[i]="";
+if(won)return i;
+}}
+if(cells[4]==="")return 4;
+let corners=[0,2,6,8].filter(i=>cells[i]==="");
+if(corners.length)return corners[Math.floor(Math.random()*corners.length)];
+return empty[Math.floor(Math.random()*empty.length)];
+}
+
+function minimax(b,player){
+let winner=wins.find(l=>l.every(i=>b[i]&&b[i]===b[l[0]]));
+if(winner)return b[winner[0]]==="O"?10:-10;
+if(!b.includes(""))return 0;
+let best=player==="O"?-Infinity:Infinity;
+for(let i=0;i<9;i++){
+if(b[i])continue;
+b[i]=player;
+let val=minimax(b,player==="O"?"X":"O");
+b[i]="";
+best=player==="O"?Math.max(best,val):Math.min(best,val);
+}
+return best;
+}
+
+function botMove(){
+if(over)return;
+let i;
+if(difficulty.value==="easy"){
+let e=cells.map((v,i)=>v===""?i:-1).filter(i=>i>=0);
+i=e[Math.floor(Math.random()*e.length)];
+}else if(difficulty.value==="medium"){
+i=scoreMove();
+}else{
+let best=-Infinity;
+i=-1;
+for(let j=0;j<9;j++){
+if(cells[j])continue;
+cells[j]="O";
+let s=minimax(cells,"X");
+cells[j]="";
+if(s>best){best=s;i=j;}
+}
+}
+cells[i]="O";
+render();
+if(result())return;
+turn="X";
+status.textContent="Your turn: X";
+}
+
+function reset(){
+cells=Array(9).fill("");
+turn="X";over=false;
+status.textContent="Your turn: X";
+render();
+}
+
+mode.onchange=()=>{
+difficulty.disabled=mode.value==="friend";
+reset();
+};
+difficulty.onchange=reset;
+difficulty.disabled=false;
+render();
+</script>
+</body>
+</html>
